@@ -2,6 +2,8 @@
 
 A GNU-compatible `base64` CLI in C11 with SIMD, OpenMP, and `mmap` acceleration.
 
+> **Note:** This is only a learning/hobby project. For more serious use, check out [aklomp/base64](https://github.com/aklomp/base64).
+
 ## Build
 
 ```sh
