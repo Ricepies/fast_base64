@@ -230,6 +230,15 @@ static inline void b64_enc_simd_block(const char *__restrict__ in, char *__restr
 #include <riscv_vector.h>
 #define B64_SIMD_RVV 1
 
+static inline vuint8m1_t b64_enc_map_rvv(vuint8m1_t idx, size_t vl) {
+    vuint8m1_t out = __riscv_vadd_vx_u8m1(idx, 65, vl);
+    out = __riscv_vadd_vx_u8m1_mu(__riscv_vmsgeu_vx_u8m1_b8(idx, 26, vl), out, idx, 71, vl);
+    out = __riscv_vsub_vx_u8m1_mu(__riscv_vmsgeu_vx_u8m1_b8(idx, 52, vl), out, idx, 4, vl);
+    out = __riscv_vmerge_vxm_u8m1(out, '+', __riscv_vmseq_vx_u8m1_b8(idx, 62, vl), vl);
+    out = __riscv_vmerge_vxm_u8m1(out, '/', __riscv_vmseq_vx_u8m1_b8(idx, 63, vl), vl);
+    return out;
+}
+
 static inline usize b64_enc_rvv(const char *__restrict__ in, char *__restrict__ out, usize groups) {
     usize done = 0;
     while (done < groups) {
@@ -251,11 +260,10 @@ static inline usize b64_enc_rvv(const char *__restrict__ in, char *__restrict__ 
             0x3F, vl);
         vuint8m1_t i3 = __riscv_vand_vx_u8m1(b2, 0x3F, vl);
 
-        vuint8m1_t lut = __riscv_vle8_v_u8m1((const uint8_t *)b64_enc_lut, 64);
-        vuint8m1_t e0 = __riscv_vrgather_vv_u8m1(lut, i0, vl);
-        vuint8m1_t e1 = __riscv_vrgather_vv_u8m1(lut, i1, vl);
-        vuint8m1_t e2 = __riscv_vrgather_vv_u8m1(lut, i2, vl);
-        vuint8m1_t e3 = __riscv_vrgather_vv_u8m1(lut, i3, vl);
+        vuint8m1_t e0 = b64_enc_map_rvv(i0, vl);
+        vuint8m1_t e1 = b64_enc_map_rvv(i1, vl);
+        vuint8m1_t e2 = b64_enc_map_rvv(i2, vl);
+        vuint8m1_t e3 = b64_enc_map_rvv(i3, vl);
 
         vuint8m1x4_t enc = __riscv_vcreate_v_u8m1x4(e0, e1, e2, e3);
         __riscv_vsseg4e8_v_u8m1x4((uint8_t *)(out + done * 4), enc, vl);
